@@ -2,7 +2,8 @@
 
 Deploys [MnemoCA](https://github.com/MnemoShare/mnemoca), a post-quantum-ready
 certificate authority (ML-DSA, hybrid, ACME, multi-tenant), using the
-FIPS 140-3 enabled distroless image.
+FIPS 140-3 enabled distroless image. Images are cosign-signed; see
+"Verifying MnemoCA images" in the repository README for the verify commands.
 
 ```bash
 helm install mnemoca ./charts/mnemoca \

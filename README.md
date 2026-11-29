@@ -143,6 +143,29 @@ spec:
       - http01: {ingress: {class: nginx}}
 ```
 
+## Verifying MnemoCA images
+
+Images are signed keyless with cosign (Sigstore), by digest, after the
+vulnerability gate. Release images are on Docker Hub and signed by the release
+workflow at a version tag:
+
+```bash
+cosign verify docker.io/mnemoshare/mnemoca:<version> \
+  --certificate-identity-regexp '^https://github\.com/MnemoShare/mnemoca/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+CI builds on GHCR are signed by the CI workflow on `main` or a version tag:
+
+```bash
+cosign verify ghcr.io/mnemoshare/mnemoca:<tag> \
+  --certificate-identity-regexp '^https://github\.com/MnemoShare/mnemoca/\.github/workflows/ci\.yml@refs/(heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+Tags are attached only to a digest whose signature verified. Pin and verify the
+digest (`repo@sha256:...`) in admission policy where you can.
+
 ## Algorithms
 
 | Algorithm | ID | Status |

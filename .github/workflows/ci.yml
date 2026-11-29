@@ -102,8 +102,8 @@ jobs:
             | grep -q MNEMOCA_BOOTSTRAP_API_KEY_FILE; then exit 1; fi
       - name: ACME egress renders only when enabled
         run: |
-          helm template t charts/mnemoca -f charts/mnemoca/ci/evaluation-values.yaml \
-            | { ! grep -q 'port: 80$'; }
+          if helm template t charts/mnemoca -f charts/mnemoca/ci/evaluation-values.yaml \
+            | grep -q 'port: 80$'; then exit 1; fi
           helm template t charts/mnemoca -f charts/mnemoca/ci/evaluation-values.yaml \
             --set networkPolicy.acmeEgress.enabled=true | grep -q 'port: 80$'
       - name: Must-fail variants
@@ -118,13 +118,21 @@ jobs:
           fail -f charts/mnemoca/ci/evaluation-values.yaml --set store.type=mongo --set replicaCount=3 \
             --set passphrase.generate=false --set passphrase.existingSecret=pp --set store.mongo.uriSecret.name=mu
 
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Sign-and-tag script tests
+        run: .github/scripts/sign_and_tag_test.sh
+
   image:
-    needs: [test, test-mongo, lint]
+    needs: [test, test-mongo, lint, scripts]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+      id-token: write # keyless cosign signature
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
@@ -142,13 +150,27 @@ jobs:
             type=ref,event=tag
             type=raw,value=latest,enable={{is_default_branch}}
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        id: build
         with:
           context: .
           platforms: linux/amd64
-          push: true
           build-args: |
             VERSION=${{ github.ref_name }}-${{ github.sha }}
-          tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          outputs: type=image,name=ghcr.io/mnemoshare/mnemoca,push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - uses: sigstore/cosign-installer@d58896d6a1865668819e1d91763c7751a165e159 # v3.9.2
+        with:
+          cosign-release: v2.5.3
+          install-dir: ${{ runner.temp }}/cosign
+      - name: Sign, verify and tag
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+          TUF_ROOT: ${{ runner.temp }}/sigstore
+        run: |
+          mapfile -t tags <<<"$TAGS"
+          ./.github/scripts/sign-and-tag.sh ghcr.io/mnemoshare/mnemoca "$DIGEST" \
+            '^https://github\.com/MnemoShare/mnemoca/\.github/workflows/ci\.yml@refs/(heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)$' \
+            "${tags[@]}"
