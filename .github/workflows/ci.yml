@@ -129,12 +129,26 @@ jobs:
     needs: [test, test-mongo, lint, scripts]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    concurrency:
+      group: mnemoca-image-${{ github.ref }}
+      cancel-in-progress: false
     permissions:
       contents: read
       packages: write
       id-token: write # keyless cosign signature
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # Fail before any push: a tag the signing identity regexp does not
+      # accept would otherwise leave an image whose signature cannot verify.
+      - name: Require a release-shaped tag
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          [[ "$REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || {
+            echo "::error::Tag $REF is not vX.Y.Z[-pre]; refusing to build or sign it." >&2
+            exit 1
+          }
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:

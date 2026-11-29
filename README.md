@@ -145,20 +145,24 @@ spec:
 
 ## Verifying MnemoCA images
 
-Images are signed keyless with cosign (Sigstore), by digest, after the
-vulnerability gate. Release images are on Docker Hub and signed by the release
-workflow at a version tag:
+Docker Hub release images (`mnemoshare/mnemoca`) are scanned with Docker Scout
+(amd64 and arm64, critical and high findings block the release) and then signed
+keyless with cosign (Sigstore), by digest, by the release workflow at a version
+tag. Docker Hub tags drop the leading `v`: tag `v0.1.4` is
+`mnemoshare/mnemoca:0.1.4`. Signing starts with the next release after v0.1.3;
+v0.1.3 and earlier tags are unsigned. A prerelease tag never moves `:latest`.
 
 ```bash
-cosign verify docker.io/mnemoshare/mnemoca:<version> \
+cosign verify docker.io/mnemoshare/mnemoca:0.1.4 \
   --certificate-identity-regexp '^https://github\.com/MnemoShare/mnemoca/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-CI builds on GHCR are signed by the CI workflow on `main` or a version tag:
+CI builds on GHCR (`ghcr.io/mnemoshare/mnemoca`) are signed by the CI workflow
+on `main` or a version tag, but are not gated by the Scout scan:
 
 ```bash
-cosign verify ghcr.io/mnemoshare/mnemoca:<tag> \
+cosign verify ghcr.io/mnemoshare/mnemoca:latest \
   --certificate-identity-regexp '^https://github\.com/MnemoShare/mnemoca/\.github/workflows/ci\.yml@refs/(heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
