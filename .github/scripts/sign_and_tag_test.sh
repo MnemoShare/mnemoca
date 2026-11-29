@@ -84,8 +84,10 @@ no_tagging "inspect failure"
 
 IMMUTABLE_TAG="$repo:1.2.3" run "$repo" "$d_idx" "$identity" "$repo:1.2.3" || fail "absent immutable tag should proceed"
 STUB_TAG_DIGEST="$d_idx" IMMUTABLE_TAG="$repo:1.2.3" run "$repo" "$d_idx" "$identity" "$repo:1.2.3" || fail "immutable tag at the same digest should proceed"
-if STUB_TAG_DIGEST="$d_amd" IMMUTABLE_TAG="$repo:1.2.3" run "$repo" "$d_idx" "$identity" "$repo:1.2.3"; then fail "immutable tag on another digest accepted"; fi
+if STUB_TAG_DIGEST="$d_amd" IMMUTABLE_TAG="$repo:1.2.3" run "$repo" "$d_idx" "$identity" "$repo:1.2.3" "$repo:latest"; then fail "immutable tag on another digest accepted"; fi
 ! grep -q '^cosign' "$work/log" || fail "signed before the immutable-tag refusal"
+grep -qF "cosign verify $repo@$d_amd " "$work/out" || fail "recovery cosign verify not printed"
+grep -qF "docker buildx imagetools create -t $repo:latest $repo@$d_amd" "$work/out" || fail "recovery imagetools command not printed"
 if STUB_TAG_ERR="denied" IMMUTABLE_TAG="$repo:1.2.3" run "$repo" "$d_idx" "$identity" "$repo:1.2.3"; then fail "unreadable immutable tag treated as absent"; fi
 ! grep -q '^cosign' "$work/log" || fail "signed after an unreadable immutable-tag lookup"
 
@@ -134,5 +136,19 @@ ci_sign=$(step_line "$ci" 'sign-and-tag.sh')
 ci_guard=$(step_line "$ci" 'name: Require a release-shaped tag')
 [ -n "$ci_build" ] && [ -n "$ci_sign" ] && [ "$ci_build" -lt "$ci_sign" ] || fail "ci.yml: build must push by digest before sign-and-tag"
 [ -n "$ci_guard" ] && [ "$ci_guard" -lt "$ci_build" ] || fail "ci.yml: tag guard must precede the build"
+
+has() { grep -qxF -- "$2" "$1" || fail "$3"; }
+trimmed() { sed 's/^ *//' "$1"; }
+trimmed "$rel" >"$work/rel.txt"
+trimmed "$ci" >"$work/ci.txt"
+has "$work/rel.txt" 'IMMUTABLE_TAG: docker.io/mnemoshare/mnemoca:${{ steps.version.outputs.version }}' "release.yml: IMMUTABLE_TAG literal"
+has "$work/rel.txt" '[[ "$VERSION" != *-* ]] || export NO_LATEST=1' "release.yml: NO_LATEST line"
+has "$work/rel.txt" '[[ "$REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || {' "release.yml: tag-ref regex"
+has "$work/rel.txt" '[ "$VERSION" = "$REF_NAME" ] || { echo "::error::version input $VERSION does not match the tag ref $REF_NAME" >&2; exit 1; }' "release.yml: version-match line"
+has "$work/rel.txt" '[[ "$VERSION" != *-* ]] || args+=(--prerelease)' "release.yml: prerelease flag"
+has "$work/ci.txt" 'needs: [test, test-mongo, lint, scripts]' "ci.yml: image needs scripts"
+has "$work/ci.txt" "if: github.event_name == 'push'" "ci.yml: image push-only condition"
+has "$work/ci.txt" "if: startsWith(github.ref, 'refs/tags/')" "ci.yml: tag guard condition"
+has "$work/ci.txt" '[[ "$REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || {' "ci.yml: tag-ref regex"
 
 echo "sign_and_tag_test: ok"

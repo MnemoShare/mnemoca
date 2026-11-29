@@ -140,7 +140,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          args=()
+          [[ "$VERSION" != *-* ]] || args+=(--prerelease)
           gh release create "v${VERSION}" \
             --title "MnemoCA v${VERSION}" \
             --generate-notes \
-            --verify-tag
+            --verify-tag \
+            "${args[@]}"

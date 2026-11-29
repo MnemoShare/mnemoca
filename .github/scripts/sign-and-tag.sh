@@ -40,8 +40,16 @@ if [ -n "${IMMUTABLE_TAG:-}" ]; then
   err=$(mktemp)
   if out=$(docker buildx imagetools inspect "$IMMUTABLE_TAG" --format '{{json .Manifest}}' 2>"$err"); then
     current=$(jq -er .digest <<<"$out")
+    other_tags=()
+    for t in "${tags[@]}"; do
+      [ "$t" = "$IMMUTABLE_TAG" ] || other_tags+=(-t "$t")
+    done
     if [ "$current" != "$digest" ]; then
       echo "::error::$IMMUTABLE_TAG already names $current; refusing to repoint it at $digest. Ship the next version." >&2
+      echo "::error::If a previous run was interrupted after tagging $IMMUTABLE_TAG, first confirm that digest is signed:" >&2
+      echo "::error::  cosign verify $repo@$current --certificate-identity-regexp '$identity' --certificate-oidc-issuer $issuer" >&2
+      echo "::error::then finish the release with (that digest was signed when it was tagged):" >&2
+      echo "::error::  docker buildx imagetools create ${other_tags[*]} $repo@$current" >&2
       rm -f "$err"
       exit 1
     fi
