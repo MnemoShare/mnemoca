@@ -4,6 +4,12 @@ Deploys [MnemoCA](https://github.com/MnemoShare/mnemoca), a post-quantum-ready
 certificate authority (ML-DSA, hybrid, ACME, multi-tenant), using the
 FIPS 140-3 enabled distroless image.
 
+Docker Hub release images are scanned (amd64, arm64) and then cosign-signed,
+starting with the release after v0.1.3; the chart's default image (`0.1.3`)
+predates signing and is unsigned. To verify a signed release such as
+`mnemoshare/mnemoca:0.1.4`, see "Verifying MnemoCA images" in the repository
+README.
+
 ```bash
 helm install mnemoca ./charts/mnemoca \
   --set externalUrl=https://ca.example.com \
