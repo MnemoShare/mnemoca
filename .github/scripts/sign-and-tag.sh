@@ -48,8 +48,12 @@ if [ -n "${IMMUTABLE_TAG:-}" ]; then
       echo "::error::$IMMUTABLE_TAG already names $current; refusing to repoint it at $digest. Ship the next version." >&2
       echo "::error::If a previous run was interrupted after tagging $IMMUTABLE_TAG, first confirm that digest is signed:" >&2
       echo "::error::  cosign verify $repo@$current --certificate-identity-regexp '$identity' --certificate-oidc-issuer $issuer" >&2
-      echo "::error::then finish the release with (that digest was signed when it was tagged):" >&2
-      echo "::error::  docker buildx imagetools create ${other_tags[*]} $repo@$current" >&2
+      if [ ${#other_tags[@]} -gt 0 ]; then
+        echo "::error::then finish the release with (that digest was signed when it was tagged):" >&2
+        echo "::error::  docker buildx imagetools create ${other_tags[*]} $repo@$current" >&2
+      else
+        echo "::error::then no other tag needs moving; only the remaining release steps (e.g. gh release create) are left." >&2
+      fi
       rm -f "$err"
       exit 1
     fi

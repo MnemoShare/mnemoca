@@ -8,6 +8,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="$here/../.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+unset NO_LATEST IMMUTABLE_TAG "${!STUB_@}"
 mkdir "$work/bin"
 
 d_idx="sha256:$(printf 'a%.0s' {1..64})"
@@ -88,6 +89,9 @@ if STUB_TAG_DIGEST="$d_amd" IMMUTABLE_TAG="$repo:1.2.3" run "$repo" "$d_idx" "$i
 ! grep -q '^cosign' "$work/log" || fail "signed before the immutable-tag refusal"
 grep -qF "cosign verify $repo@$d_amd " "$work/out" || fail "recovery cosign verify not printed"
 grep -qF "docker buildx imagetools create -t $repo:latest $repo@$d_amd" "$work/out" || fail "recovery imagetools command not printed"
+if STUB_TAG_DIGEST="$d_amd" IMMUTABLE_TAG="$repo:1.2.3-rc.1" run "$repo" "$d_idx" "$identity" "$repo:1.2.3-rc.1"; then fail "immutable prerelease tag on another digest accepted"; fi
+! grep -q 'imagetools create' "$work/out" || fail "empty recovery imagetools command printed"
+grep -qF 'no other tag needs moving' "$work/out" || fail "version-only recovery hint missing"
 if STUB_TAG_ERR="denied" IMMUTABLE_TAG="$repo:1.2.3" run "$repo" "$d_idx" "$identity" "$repo:1.2.3"; then fail "unreadable immutable tag treated as absent"; fi
 ! grep -q '^cosign' "$work/log" || fail "signed after an unreadable immutable-tag lookup"
 
@@ -146,6 +150,7 @@ has "$work/rel.txt" '[[ "$VERSION" != *-* ]] || export NO_LATEST=1' "release.yml
 has "$work/rel.txt" '[[ "$REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || {' "release.yml: tag-ref regex"
 has "$work/rel.txt" '[ "$VERSION" = "$REF_NAME" ] || { echo "::error::version input $VERSION does not match the tag ref $REF_NAME" >&2; exit 1; }' "release.yml: version-match line"
 has "$work/rel.txt" '[[ "$VERSION" != *-* ]] || args+=(--prerelease)' "release.yml: prerelease flag"
+has "$work/rel.txt" '"${args[@]}"' "release.yml: prerelease args not passed to gh release create"
 has "$work/ci.txt" 'needs: [test, test-mongo, lint, scripts]' "ci.yml: image needs scripts"
 has "$work/ci.txt" "if: github.event_name == 'push'" "ci.yml: image push-only condition"
 has "$work/ci.txt" "if: startsWith(github.ref, 'refs/tags/')" "ci.yml: tag guard condition"
