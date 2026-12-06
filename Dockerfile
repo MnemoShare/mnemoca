@@ -49,7 +49,9 @@ RUN set -eux; \
     touch /tmp/interop-ok; \
     install -d -o 65532 -g 65532 /out-data
 
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+LABEL org.opencontainers.image.base.name="gcr.io/distroless/static-debian12:nonroot"
+LABEL org.opencontainers.image.base.digest="sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab"
 # FIPS 140-3 runtime mode on by default; override GODEBUG to disable.
 ENV GODEBUG=fips140=on \
     MNEMOCA_DATA=/data
