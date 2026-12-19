@@ -9,7 +9,7 @@
 # Build (cluster nodes are AMD64):
 #   docker build --platform linux/amd64 -t ghcr.io/mnemoshare/mnemoca:dev .
 
-ARG GO_VERSION=1.26
+ARG GO_VERSION=1.27.5
 ARG FIPS_MODULE=v1.0.0
 
 FROM golang:${GO_VERSION}-trixie AS build

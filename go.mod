@@ -1,6 +1,6 @@
 module github.com/mnemoshare/mnemoca
 
-go 1.26.0
+go 1.27.5
 
 require (
 	filippo.io/mldsa v0.0.0-20260711112038-ff3f469cee29
