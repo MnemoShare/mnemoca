@@ -51,9 +51,23 @@ July 2026:
 
 ## Update 2026-12-20 (MUG-277)
 
-`go.mod` is on Go 1.27.5 and `filippo.io/mldsa` is v1.0.0. The import stays
-`filippo.io/mldsa`: on a default Go 1.27 build the module is a set of aliases
-over the standard library's `crypto/mldsa`, so decision 2 is met without an
-import swap. Under `GOFIPS140=v1.0.0` (the release image) the module still
-compiles its own implementation, because the v1.0.0 validated module does not
-contain ML-DSA. Key and signature encodings are the same in both builds.
+`go.mod` is on Go 1.27.5 and `filippo.io/mldsa` is v1.0.0. This changes three
+of the decisions above:
+
+- **Decision 2 (swap the import).** The import stays `filippo.io/mldsa`. On a
+  default Go 1.27 build the module is type aliases over the standard library's
+  `crypto/mldsa`. Under `GOFIPS140=v1.0.0` (the release image) it compiles its
+  own implementation, because the v1.0.0 validated module has no ML-DSA; there
+  the standard library's `crypto/mldsa` is a stub that returns an error, so a
+  direct import would break every ML-DSA path in the release image. The import
+  moves to `crypto/mldsa` when `FIPS_MODULE` moves to a module that contains
+  ML-DSA.
+- **Decisions 4 and 5 (temporary dependency; FIPS coverage).** Until that
+  move, ML-DSA in the release image runs outside the validated module, as it
+  did before this update. The classical algorithms stay inside it.
+- **Decision 1 (one file).** `filippo.io/mldsa` or `filippo.io/mldsa/x509` is
+  also imported by `internal/pkix/{composite,spki}.go`,
+  `internal/signer/softkey.go` and `cmd/mnemoca/cmd/{csr,keygen}.go`.
+
+Key and signature encodings are the same in both builds and unchanged from the
+earlier version; `internal/pkix/mldsa_kat_test.go` pins them.

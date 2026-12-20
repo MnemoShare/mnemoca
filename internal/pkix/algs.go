@@ -3,10 +3,10 @@
 // (draft-ietf-lamps-pq-composite-sigs-19) algorithms, and DER builders for
 // certificates, CSRs, and CRLs that crypto/x509 cannot produce yet (ADR-0003).
 //
-// This file is the single point of contact with the ML-DSA implementation
-// (filippo.io/mldsa, ADR-0002). From v1.0.0 that module is the standard
-// library's crypto/mldsa on Go 1.27, and its own implementation under
-// GOFIPS140=v1.0.0, whose validated module has no ML-DSA.
+// ML-DSA comes from filippo.io/mldsa (ADR-0002). From v1.0.0 that module is
+// type aliases over the standard library's crypto/mldsa on Go 1.27, and its
+// own implementation under GOFIPS140=v1.0.0, whose validated module has no
+// ML-DSA.
 package pkix
 
 import (
