@@ -22,7 +22,7 @@ jobs:
       - name: Tests (race)
         run: go test -race ./...
       - name: Tests (validated FIPS module)
-        run: GOFIPS140=v1.0.0 go test ./internal/pkix/ ./internal/ca/ ./internal/acme/
+        run: GOFIPS140=v1.0.0 go test ./internal/pkix/ ./internal/ca/ ./internal/acme/ ./internal/signer/ ./cmd/...
       - name: Fuzz smoke (30s per parser)
         run: |
           for f in FuzzParseCertificate FuzzParseCertificateRequest FuzzParseCRL FuzzParsePublicKey; do

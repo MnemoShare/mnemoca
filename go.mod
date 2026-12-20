@@ -3,7 +3,7 @@ module github.com/mnemoshare/mnemoca
 go 1.27.5
 
 require (
-	filippo.io/mldsa v0.0.0-20260711112038-ff3f469cee29
+	filippo.io/mldsa v1.0.0
 	github.com/ThalesGroup/crypto11 v1.6.2
 	github.com/dwoolworth/goodm v0.8.0
 	github.com/spf13/cobra v1.10.2
