@@ -63,7 +63,7 @@ jobs:
           }
 
       - name: Set up QEMU (for multi-arch builds)
-        uses: docker/setup-qemu-action@96fe6ef7f33517b61c61be40b68a1882f3264fb8 # v4.2.0
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
@@ -98,7 +98,7 @@ jobs:
           outputs: type=image,name=docker.io/mnemoshare/mnemoca,push-by-digest=true,name-canonical=true,push=true
 
       - name: Docker Scout CVE scan amd64 (gate)
-        uses: docker/scout-action@2688993af7bafd6ba8c6a74ec652442be91dd82b # v1.23.1
+        uses: docker/scout-action@b265cd48f8a1451d2680815b3e8dc4ed65ee16e7 # v1.30.0
         with:
           command: cves
           image: mnemoshare/mnemoca@${{ steps.build.outputs.digest }}
@@ -107,7 +107,7 @@ jobs:
           exit-code: true
 
       - name: Docker Scout CVE scan arm64 (gate)
-        uses: docker/scout-action@2688993af7bafd6ba8c6a74ec652442be91dd82b # v1.23.1
+        uses: docker/scout-action@b265cd48f8a1451d2680815b3e8dc4ed65ee16e7 # v1.30.0
         with:
           command: cves
           image: mnemoshare/mnemoca@${{ steps.build.outputs.digest }}
