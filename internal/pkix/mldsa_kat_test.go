@@ -47,3 +47,25 @@ func sum(b []byte) string {
 	d := sha256.Sum256(b)
 	return hex.EncodeToString(d[:])
 }
+
+// A signature must be refused when the key's parameter set is not the one the
+// algorithm names, even though the signature is valid for the key (RFC 9881).
+func TestMLDSAVerifyRefusesParameterSetMismatch(t *testing.T) {
+	key, err := GenerateKey(MLDSA87)
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg := []byte("to be signed")
+	sig, err := signTBS(key, MLDSA87, msg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := verifySignature(key.Public(), MLDSA87, msg, sig); err != nil {
+		t.Fatalf("matching parameter set: %v", err)
+	}
+	for _, alg := range []Algorithm{MLDSA44, MLDSA65} {
+		if err := verifySignature(key.Public(), alg, msg, sig); err == nil {
+			t.Errorf("ML-DSA-87 key accepted under %q", alg)
+		}
+	}
+}

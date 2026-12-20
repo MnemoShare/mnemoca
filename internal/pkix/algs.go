@@ -334,6 +334,9 @@ func verifySignature(pub crypto.PublicKey, alg Algorithm, message, sig []byte) e
 		if !ok {
 			return fmt.Errorf("pkix: key type %T does not match %q", pub, alg)
 		}
+		if params, _ := mldsaParams(alg); k.Parameters().String() != params.String() {
+			return fmt.Errorf("pkix: %s key does not match %q", k.Parameters(), alg)
+		}
 		return mldsa.Verify(k, message, sig, nil)
 	case CompositeMLDSA65ECDSAP256, CompositeMLDSA44Ed25519:
 		k, ok := pub.(*CompositePublicKey)
