@@ -69,3 +69,23 @@ func TestMLDSAVerifyRefusesParameterSetMismatch(t *testing.T) {
 		}
 	}
 }
+
+// The same holds for composites: the key's profile must be the one the
+// algorithm names.
+func TestCompositeVerifyRefusesProfileMismatch(t *testing.T) {
+	key, err := GenerateKey(CompositeMLDSA65ECDSAP256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg := []byte("to be signed")
+	sig, err := signTBS(key, CompositeMLDSA65ECDSAP256, msg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := verifySignature(key.Public(), CompositeMLDSA65ECDSAP256, msg, sig); err != nil {
+		t.Fatalf("matching profile: %v", err)
+	}
+	if err := verifySignature(key.Public(), CompositeMLDSA44Ed25519, msg, sig); err == nil {
+		t.Errorf("%s key accepted under %q", CompositeMLDSA65ECDSAP256, CompositeMLDSA44Ed25519)
+	}
+}

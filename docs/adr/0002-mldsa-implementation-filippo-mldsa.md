@@ -69,5 +69,7 @@ of the decisions above:
   also imported by `internal/pkix/{composite,spki}.go`,
   `internal/signer/softkey.go` and `cmd/mnemoca/cmd/{csr,keygen}.go`.
 
-Key and signature encodings are the same in both builds and unchanged from the
-earlier version; `internal/pkix/mldsa_kat_test.go` pins them.
+Key encodings (SPKI and PKCS#8) are the same in both builds and unchanged from
+the earlier version; `internal/pkix/mldsa_kat_test.go` pins them. Signatures
+are randomized, so none is pinned; signatures from either version verify under
+the other.

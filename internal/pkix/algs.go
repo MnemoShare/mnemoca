@@ -343,6 +343,9 @@ func verifySignature(pub crypto.PublicKey, alg Algorithm, message, sig []byte) e
 		if !ok {
 			return fmt.Errorf("pkix: key type %T does not match %q", pub, alg)
 		}
+		if k.Alg != alg {
+			return fmt.Errorf("pkix: %q key does not match %q", k.Alg, alg)
+		}
 		return k.verify(message, sig)
 	case RSASHA256, RSASHA384, RSASHA512:
 		k, ok := pub.(*rsa.PublicKey)
