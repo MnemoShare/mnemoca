@@ -4,8 +4,9 @@
 // certificates, CSRs, and CRLs that crypto/x509 cannot produce yet (ADR-0003).
 //
 // This file is the single point of contact with the ML-DSA implementation
-// (filippo.io/mldsa, ADR-0002). When Go 1.27 ships crypto/mldsa, only this
-// file changes.
+// (filippo.io/mldsa, ADR-0002). From v1.0.0 that module is the standard
+// library's crypto/mldsa on Go 1.27, and its own implementation under
+// GOFIPS140=v1.0.0, whose validated module has no ML-DSA.
 package pkix
 
 import (
@@ -170,16 +171,16 @@ func ByOID(oid asn1.ObjectIdentifier) (Info, error) {
 	return Info{}, fmt.Errorf("pkix: unknown signature algorithm OID %v", oid)
 }
 
-func mldsaParams(alg Algorithm) *mldsa.Parameters {
+func mldsaParams(alg Algorithm) (mldsa.Parameters, bool) {
 	switch alg {
 	case MLDSA44:
-		return mldsa.MLDSA44()
+		return mldsa.MLDSA44(), true
 	case MLDSA65:
-		return mldsa.MLDSA65()
+		return mldsa.MLDSA65(), true
 	case MLDSA87:
-		return mldsa.MLDSA87()
+		return mldsa.MLDSA87(), true
 	}
-	return nil
+	return mldsa.Parameters{}, false
 }
 
 // GenerateKey creates a new private key for alg. The returned key implements
@@ -194,7 +195,8 @@ func GenerateKey(alg Algorithm) (crypto.Signer, error) {
 		_, priv, err := ed25519.GenerateKey(rand.Reader)
 		return priv, err
 	case MLDSA44, MLDSA65, MLDSA87:
-		return mldsa.GenerateKey(mldsaParams(alg))
+		params, _ := mldsaParams(alg)
+		return mldsa.GenerateKey(params)
 	case RSA2048:
 		return rsa.GenerateKey(rand.Reader, 2048)
 	case RSA3072:
@@ -211,8 +213,8 @@ func GenerateKey(alg Algorithm) (crypto.Signer, error) {
 
 // NewMLDSAPrivateKey reconstructs an ML-DSA private key from its 32-byte seed.
 func NewMLDSAPrivateKey(alg Algorithm, seed []byte) (crypto.Signer, error) {
-	params := mldsaParams(alg)
-	if params == nil {
+	params, ok := mldsaParams(alg)
+	if !ok {
 		return nil, fmt.Errorf("pkix: %q is not an ML-DSA algorithm", alg)
 	}
 	return mldsa.NewPrivateKey(params, seed)

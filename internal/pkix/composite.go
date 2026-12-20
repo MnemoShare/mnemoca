@@ -158,7 +158,8 @@ func (pub *CompositePublicKey) verify(message, sig []byte) error {
 	if !ok {
 		return fmt.Errorf("pkix: %q is not a composite algorithm", pub.Alg)
 	}
-	sigSize := mldsaParams(p.mldsaAlg).SignatureSize()
+	params, _ := mldsaParams(p.mldsaAlg)
+	sigSize := params.SignatureSize()
 	if len(sig) <= sigSize {
 		return fmt.Errorf("pkix: composite signature too short")
 	}
@@ -230,7 +231,7 @@ func parseCompositePublicKey(alg Algorithm, raw []byte) (*CompositePublicKey, er
 	if !ok {
 		return nil, fmt.Errorf("pkix: %q is not a composite algorithm", alg)
 	}
-	params := mldsaParams(p.mldsaAlg)
+	params, _ := mldsaParams(p.mldsaAlg)
 	if len(raw) <= params.PublicKeySize() {
 		return nil, fmt.Errorf("pkix: composite public key too short")
 	}

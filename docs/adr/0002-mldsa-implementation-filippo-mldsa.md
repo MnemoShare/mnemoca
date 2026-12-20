@@ -48,3 +48,12 @@ July 2026:
 - (−) Pre-v1 dependency (`v0.0.0-2026…`) until Go 1.27; pinned by go.sum, watched
   for the stdlib release. Accepted because the alternative (CIRCL) means a
   permanent non-stdlib API.
+
+## Update 2026-12-20 (MUG-277)
+
+`go.mod` is on Go 1.27.5 and `filippo.io/mldsa` is v1.0.0. The import stays
+`filippo.io/mldsa`: on a default Go 1.27 build the module is a set of aliases
+over the standard library's `crypto/mldsa`, so decision 2 is met without an
+import swap. Under `GOFIPS140=v1.0.0` (the release image) the module still
+compiles its own implementation, because the v1.0.0 validated module does not
+contain ML-DSA. Key and signature encodings are the same in both builds.
