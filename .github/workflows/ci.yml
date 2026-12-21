@@ -174,7 +174,7 @@ jobs:
           outputs: type=image,name=ghcr.io/mnemoshare/mnemoca,push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - uses: sigstore/cosign-installer@d58896d6a1865668819e1d91763c7751a165e159 # v3.9.2
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: v2.5.3
           install-dir: ${{ runner.temp }}/cosign
